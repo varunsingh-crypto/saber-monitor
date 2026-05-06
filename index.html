@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Saber · Quote Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,300&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           #07070B;
+      --surface:      #0D0D14;
+      --surface-2:    #13131C;
+      --surface-3:    #1A1A26;
+      --border:       #1F1F2E;
+      --border-hi:    #2A2A3E;
+      --text:         #E2DDD6;
+      --text-muted:   #5A5870;
+      --text-dim:     #2E2D3A;
+      --gold:         #C9A84C;
+      --gold-hi:      #E2C069;
+      --gold-dim:     #6A5A28;
+      --up:           #4CAF87;
+      --down:         #E05252;
+      --up-bg:        rgba(76,175,135,0.12);
+      --down-bg:      rgba(224,82,82,0.12);
+    }
+
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; overflow-x: hidden; }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 44px 44px;
+      opacity: 0.28;
+    }
+
+    body::after {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background: radial-gradient(ellipse 70% 50% at 50% -5%, rgba(201,168,76,0.06) 0%, transparent 65%);
+    }
+
+    .app {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      max-width: 860px; margin: 0 auto; padding: 0 28px;
+    }
+
+    /* ─── TOP BAR ─── */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 26px 0 22px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+
+    .brand-name {
+      font-family: 'Fraunces', serif;
+      font-size: 17px; font-weight: 600; letter-spacing: -0.01em;
+      color: var(--gold-hi);
+    }
+
+    .brand-sep {
+      width: 1px; height: 14px; background: var(--border-hi);
+      align-self: center;
+    }
+
+    .brand-sub {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--text-muted);
+    }
+
+    .status-pill {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--up);
+      animation: breathe 2.4s ease-in-out infinite;
+    }
+    .status-dot.stale { background: var(--gold); animation: none; }
+    .status-dot.error { background: var(--down); animation: none; }
+
+    @keyframes breathe {
+      0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(76,175,135,0.5); }
+      50%      { opacity: 0.6; box-shadow: 0 0 0 5px rgba(76,175,135,0); }
+    }
+
+    /* ─── HERO ─── */
+    .hero {
+      padding: 52px 0 36px;
+      display: grid; grid-template-columns: 1fr 180px; gap: 40px; align-items: start;
+    }
+
+    .pair-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px;
+    }
+
+    .rate-row { display: flex; align-items: baseline; gap: 14px; }
+
+    .rate-sym {
+      font-family: 'Fraunces', serif;
+      font-size: 26px; font-weight: 300; font-style: italic;
+      color: var(--gold); line-height: 1; margin-bottom: 4px;
+    }
+
+    .rate-number {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 76px; font-weight: 700; line-height: 1;
+      letter-spacing: -0.05em; color: var(--text);
+      transition: color 0.4s ease;
+      will-change: color;
+    }
+
+    .rate-number.flash-up   { color: var(--up); }
+    .rate-number.flash-down { color: var(--down); }
+
+    .rate-meta { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+
+    .rate-per { font-size: 13px; color: var(--text-muted); }
+
+    .delta-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; font-weight: 500;
+      padding: 4px 10px; border-radius: 4px;
+      background: var(--surface-3); color: var(--text-muted);
+    }
+    .delta-badge.up   { color: var(--up);   background: var(--up-bg); }
+    .delta-badge.down { color: var(--down); background: var(--down-bg); }
+
+    /* Sparkline */
+    .spark-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; padding-top: 6px; }
+    .spark-label { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); }
+
+    /* ─── DIVIDER ─── */
+    .div { height: 1px; background: var(--border); }
+
+    /* ─── CONTROLS ─── */
+    .controls {
+      display: flex; align-items: center; gap: 20px;
+      padding: 18px 0; flex-wrap: wrap;
+    }
+
+    .ctrl { display: flex; align-items: center; gap: 8px; }
+
+    .ctrl-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--text-muted);
+    }
+
+    .ctrl-input {
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); font-family: 'JetBrains Mono', monospace;
+      font-size: 13px; padding: 6px 11px; border-radius: 4px;
+      outline: none; transition: border-color 0.2s;
+    }
+    .ctrl-input:focus { border-color: var(--gold-dim); }
+    input.ctrl-input  { width: 90px; }
+    select.ctrl-input { cursor: pointer; }
+
+    .btn-refresh {
+      margin-left: auto;
+      background: transparent; border: 1px solid var(--border-hi);
+      color: var(--gold); font-family: 'Syne', sans-serif;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; padding: 7px 18px; border-radius: 4px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .btn-refresh:hover { background: var(--surface-2); border-color: var(--gold-dim); }
+    .btn-refresh:active { transform: scale(0.97); }
+
+    /* ─── STAT CARDS ─── */
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 20px 0; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 6px; padding: 16px 18px;
+    }
+
+    .card-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--text-muted); margin-bottom: 9px;
+    }
+
+    .card-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 21px; font-weight: 500; letter-spacing: -0.02em; color: var(--text);
+    }
+
+    .card-unit { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+    /* ─── SESSION STATS ─── */
+    .session-row {
+      display: flex; gap: 10px; padding-bottom: 20px;
+    }
+
+    .sess-card {
+      flex: 1;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 6px; padding: 12px 16px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+
+    .sess-label {
+      font-size: 9px; font-weight: 700; letter-spacing: 0.16em;
+      text-transform: uppercase; color: var(--text-dim);
+    }
+
+    .sess-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px; font-weight: 500; color: var(--text-muted);
+    }
+    .sess-value.hi { color: var(--up); }
+    .sess-value.lo { color: var(--down); }
+
+    /* ─── SECTION HEADER ─── */
+    .sec-head {
+      display: flex; align-items: center; gap: 12px;
+      padding: 20px 0 14px;
+    }
+
+    .sec-title {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.16em;
+      text-transform: uppercase; color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .sec-line { flex: 1; height: 1px; background: var(--border); }
+
+    /* ─── FEE TABLE ─── */
+    .fee-table {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 6px; overflow: hidden;
+    }
+
+    .fee-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px; border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    .fee-row:last-child { border-bottom: none; }
+    .fee-row:hover:not(.total) { background: var(--surface-2); }
+    .fee-row.total { background: var(--surface-2); }
+    .fee-row.total .fee-name,
+    .fee-row.total .fee-val { color: var(--text); font-weight: 600; }
+
+    .fee-name { font-size: 13px; color: var(--text-muted); }
+    .fee-val  { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--text); }
+    .fee-val.zero { color: var(--text-dim); }
+
+    /* ─── ERROR BANNER ─── */
+    .error-banner {
+      background: rgba(224,82,82,0.08); border: 1px solid rgba(224,82,82,0.25);
+      border-radius: 5px; padding: 11px 15px;
+      font-size: 12px; color: var(--down);
+      display: none; margin-bottom: 14px;
+    }
+    .error-banner.show { display: block; }
+
+    /* ─── FOOTER ─── */
+    footer {
+      margin-top: auto;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 0 26px;
+      border-top: 1px solid var(--border);
+    }
+
+    .foot-info { font-size: 11px; color: var(--text-muted); }
+    .foot-info span { font-family: 'JetBrains Mono', monospace; color: var(--text); }
+
+    .next-wrap { display: flex; align-items: center; gap: 10px; }
+    .next-label { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+
+    .progress-track {
+      width: 110px; height: 3px; background: var(--surface-3); border-radius: 2px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: var(--gold); border-radius: 2px;
+      transition: width 1s linear;
+    }
+
+    /* ─── LOADING VEIL ─── */
+    .veil {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(7,7,11,0.75); backdrop-filter: blur(3px);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    }
+    .veil.on { opacity: 1; pointer-events: all; }
+
+    .spinner {
+      width: 30px; height: 30px;
+      border: 2px solid var(--border-hi); border-top-color: var(--gold);
+      border-radius: 50%; animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 580px) {
+      .hero { grid-template-columns: 1fr; }
+      .spark-wrap { align-items: flex-start; }
+      .rate-number { font-size: 56px; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .session-row { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-name">Saber</span>
+      <div class="brand-sep"></div>
+      <span class="brand-sub">Quote Monitor</span>
+    </div>
+    <div class="status-pill">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">LIVE</span>
+    </div>
+  </header>
+
+  <!-- HERO: Rate + Sparkline -->
+  <section class="hero">
+    <div>
+      <div class="pair-label" id="pairLabel">Sell Rate · USDT → INR</div>
+      <div class="rate-row">
+        <div class="rate-sym">₹</div>
+        <div class="rate-number" id="rateNum">—</div>
+      </div>
+      <div class="rate-meta">
+        <span class="rate-per">per USDT</span>
+        <span class="delta-badge" id="deltaBadge">—</span>
+      </div>
+    </div>
+    <div class="spark-wrap">
+      <span class="spark-label">Session History</span>
+      <canvas id="spark" width="170" height="64"></canvas>
+    </div>
+  </section>
+
+  <div class="div"></div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <div class="ctrl">
+      <span class="ctrl-label">Amount</span>
+      <input id="amtInput" class="ctrl-input" type="number" value="100" min="1" step="1">
+      <span class="ctrl-label" style="color:var(--text-dim)">USDT</span>
+    </div>
+    <div class="ctrl">
+      <span class="ctrl-label">Interval</span>
+      <select id="intervalSel" class="ctrl-input">
+        <option value="15">15s</option>
+        <option value="30" selected>30s</option>
+        <option value="60">60s</option>
+        <option value="120">2m</option>
+        <option value="300">5m</option>
+      </select>
+    </div>
+    <button class="btn-refresh" id="refreshBtn">↺ Now</button>
+  </div>
+
+  <div class="div"></div>
+
+  <!-- STAT CARDS -->
+  <div class="stats">
+    <div class="card">
+      <div class="card-label">You Send</div>
+      <div class="card-value" id="cFrom">—</div>
+      <div class="card-unit">USDT</div>
+    </div>
+    <div class="card">
+      <div class="card-label">You Receive</div>
+      <div class="card-value" id="cTo">—</div>
+      <div class="card-unit">INR</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Base Rate</div>
+      <div class="card-value" id="cBase">—</div>
+      <div class="card-unit">INR / USDT</div>
+    </div>
+  </div>
+
+  <!-- SESSION MIN/MAX -->
+  <div class="session-row">
+    <div class="sess-card">
+      <div class="sess-label">Session High</div>
+      <div class="sess-value hi" id="sessHi">—</div>
+    </div>
+    <div class="sess-card">
+      <div class="sess-label">Session Low</div>
+      <div class="sess-value lo" id="sessLo">—</div>
+    </div>
+    <div class="sess-card">
+      <div class="sess-label">Avg Rate</div>
+      <div class="sess-value" id="sessAvg">—</div>
+    </div>
+    <div class="sess-card">
+      <div class="sess-label">Reads</div>
+      <div class="sess-value" id="sessCount">0</div>
+    </div>
+  </div>
+
+  <!-- FEE BREAKDOWN -->
+  <div class="sec-head">
+    <span class="sec-title">Fee Breakdown</span>
+    <div class="sec-line"></div>
+  </div>
+
+  <div id="errBanner" class="error-banner"></div>
+
+  <div class="fee-table">
+    <div class="fee-row"><span class="fee-name">Platform Fee</span><span class="fee-val zero" id="fPlatform">—</span></div>
+    <div class="fee-row"><span class="fee-name">Network Fee</span><span class="fee-val zero" id="fNetwork">—</span></div>
+    <div class="fee-row"><span class="fee-name">Client Fee</span><span class="fee-val zero" id="fClient">—</span></div>
+    <div class="fee-row"><span class="fee-name">Discount</span><span class="fee-val zero" id="fDiscount">—</span></div>
+    <div class="fee-row"><span class="fee-name">Tax on Fee</span><span class="fee-val zero" id="fTax">—</span></div>
+    <div class="fee-row"><span class="fee-name">TDS</span><span class="fee-val zero" id="fTds">—</span></div>
+    <div class="fee-row total"><span class="fee-name">Total Fees</span><span class="fee-val" id="fTotal">—</span></div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="foot-info">Last updated <span id="lastTs">—</span></div>
+    <div class="next-wrap">
+      <span class="next-label" id="nextLabel">—s</span>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:100%"></div></div>
+    </div>
+  </footer>
+
+</div>
+
+<!-- LOADING VEIL -->
+<div class="veil" id="veil"><div class="spinner"></div></div>
+
+<script>
+  /* ── State ── */
+  let history = [];
+  let prevRate = null;
+  let interval = 30;
+  let cd = 30;
+  let cdTimer = null;
+
+  /* ── DOM ── */
+  const $ = id => document.getElementById(id);
+  const rateEl   = $('rateNum');
+  const deltaEl  = $('deltaBadge');
+  const sparkCvs = $('spark');
+  const sparkCtx = sparkCvs.getContext('2d');
+
+  /* ── Formatting ── */
+  const fmtINR = n => new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+  const fmtFee = n => n === 0 ? '₹ 0.00' : `₹ ${fmtINR(n)}`;
+
+  /* ── Fetch ── */
+  async function fetchQuote() {
+    const amt = $('amtInput').value || 100;
+    $('veil').classList.add('on');
+    $('errBanner').classList.remove('show');
+
+    try {
+      const r = await fetch(`/api/quote?from_currency=USDT&to_currency=INR&from_amount=${amt}`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const json = await r.json();
+      if (!json.success) throw new Error(json.message || 'API returned failure');
+      render(json.data);
+      $('statusDot').className = 'status-dot';
+      $('statusText').textContent = 'LIVE';
+      $('lastTs').textContent = new Date().toLocaleTimeString();
+    } catch (e) {
+      $('statusDot').className = 'status-dot error';
+      $('statusText').textContent = 'ERROR';
+      const b = $('errBanner');
+      b.textContent = `Error: ${e.message}`;
+      b.classList.add('show');
+    } finally {
+      $('veil').classList.remove('on');
+    }
+  }
+
+  /* ── Render ── */
+  function render(d) {
+    const rate = d.final_price;
+
+    /* Flash */
+    if (prevRate !== null && rate !== prevRate) {
+      const cls = rate > prevRate ? 'flash-up' : 'flash-down';
+      rateEl.classList.add(cls);
+      setTimeout(() => rateEl.classList.remove(cls), 700);
+    }
+
+    /* Delta badge */
+    if (prevRate !== null) {
+      const diff = rate - prevRate;
+      const pct  = ((diff / prevRate) * 100).toFixed(3);
+      if (diff > 0) {
+        deltaEl.textContent = `▲ +${fmtINR(diff)} (+${pct}%)`;
+        deltaEl.className = 'delta-badge up';
+      } else if (diff < 0) {
+        deltaEl.textContent = `▼ ${fmtINR(diff)} (${pct}%)`;
+        deltaEl.className = 'delta-badge down';
+      } else {
+        deltaEl.textContent = '→ unchanged';
+        deltaEl.className = 'delta-badge';
+      }
+    } else {
+      deltaEl.textContent = '→ first read';
+      deltaEl.className = 'delta-badge';
+    }
+
+    prevRate = rate;
+    history.push(rate);
+    if (history.length > 40) history.shift();
+
+    /* Main number */
+    rateEl.textContent = fmtINR(rate);
+    $('cFrom').textContent  = fmtINR(d.from_amount);
+    $('cTo').textContent    = fmtINR(d.to_amount);
+    $('cBase').textContent  = fmtINR(d.base_price);
+
+    /* Session stats */
+    const hi  = Math.max(...history);
+    const lo  = Math.min(...history);
+    const avg = history.reduce((a,b) => a+b, 0) / history.length;
+    $('sessHi').textContent    = `₹ ${fmtINR(hi)}`;
+    $('sessLo').textContent    = `₹ ${fmtINR(lo)}`;
+    $('sessAvg').textContent   = `₹ ${fmtINR(avg)}`;
+    $('sessCount').textContent = history.length;
+
+    /* Fees */
+    const fb = d.fee_breakup || {};
+    const setFee = (id, val) => {
+      const el = $(id);
+      el.textContent = fmtFee(val);
+      el.className = 'fee-val' + (val === 0 ? ' zero' : '');
+    };
+    setFee('fPlatform', fb.platform_fee || 0);
+    setFee('fNetwork',  fb.network_fee  || 0);
+    setFee('fClient',   fb.client_fee   || 0);
+    setFee('fDiscount', fb.discount     || 0);
+    setFee('fTax',      fb.tax_on_fee   || 0);
+    setFee('fTds',      fb.tds          || 0);
+    const tot = $('fTotal');
+    tot.textContent = fmtFee(d.total_fee || 0);
+    tot.className = 'fee-val' + (d.total_fee === 0 ? ' zero' : '');
+
+    drawSpark();
+  }
+
+  /* ── Sparkline ── */
+  function drawSpark() {
+    const W = sparkCvs.width, H = sparkCvs.height;
+    sparkCtx.clearRect(0, 0, W, H);
+    if (history.length < 2) return;
+
+    const mn = Math.min(...history), mx = Math.max(...history);
+    const rng = mx - mn || 0.01;
+    const pad = { x: 3, y: 6 };
+
+    const pts = history.map((v, i) => ({
+      x: pad.x + (i / (history.length - 1)) * (W - pad.x * 2),
+      y: pad.y + (1 - (v - mn) / rng) * (H - pad.y * 2)
+    }));
+
+    /* Area fill */
+    const grad = sparkCtx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, 'rgba(201,168,76,0.28)');
+    grad.addColorStop(1, 'rgba(201,168,76,0)');
+
+    sparkCtx.beginPath();
+    sparkCtx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      const cx = (pts[i-1].x + pts[i].x) / 2;
+      sparkCtx.bezierCurveTo(cx, pts[i-1].y, cx, pts[i].y, pts[i].x, pts[i].y);
+    }
+    sparkCtx.lineTo(pts[pts.length-1].x, H);
+    sparkCtx.lineTo(pts[0].x, H);
+    sparkCtx.closePath();
+    sparkCtx.fillStyle = grad;
+    sparkCtx.fill();
+
+    /* Line */
+    sparkCtx.beginPath();
+    sparkCtx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      const cx = (pts[i-1].x + pts[i].x) / 2;
+      sparkCtx.bezierCurveTo(cx, pts[i-1].y, cx, pts[i].y, pts[i].x, pts[i].y);
+    }
+    sparkCtx.strokeStyle = '#C9A84C';
+    sparkCtx.lineWidth = 1.5;
+    sparkCtx.stroke();
+
+    /* Latest dot */
+    const lp = pts[pts.length - 1];
+    sparkCtx.beginPath();
+    sparkCtx.arc(lp.x, lp.y, 3.5, 0, Math.PI * 2);
+    sparkCtx.fillStyle = '#E2C069';
+    sparkCtx.fill();
+  }
+
+  /* ── Countdown ── */
+  function startCountdown() {
+    clearInterval(cdTimer);
+    interval = parseInt($('intervalSel').value);
+    cd = interval;
+
+    cdTimer = setInterval(() => {
+      cd--;
+      $('nextLabel').textContent = `${cd}s`;
+      $('progressFill').style.width = `${(cd / interval) * 100}%`;
+      if (cd <= 0) {
+        clearInterval(cdTimer);
+        fetchQuote().then(startCountdown);
+      }
+    }, 1000);
+  }
+
+  /* ── Events ── */
+  $('refreshBtn').addEventListener('click', () => {
+    clearInterval(cdTimer);
+    fetchQuote().then(startCountdown);
+  });
+
+  $('intervalSel').addEventListener('change', () => {
+    clearInterval(cdTimer);
+    fetchQuote().then(startCountdown);
+  });
+
+  $('amtInput').addEventListener('change', () => {
+    clearInterval(cdTimer);
+    fetchQuote().then(startCountdown);
+  });
+
+  /* ── Init ── */
+  fetchQuote().then(startCountdown);
+</script>
+</body>
+</html>
